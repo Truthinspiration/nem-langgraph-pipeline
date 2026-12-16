@@ -20,6 +20,7 @@ async function readEvents(response: Response): Promise<PipelineEvent[]> {
 describe("POST /api/run (scripted mode, real timings)", () => {
   it("streams a whole run as NDJSON, in a sensible order, and terminates", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "");
+    vi.stubEnv("GEMINI_API_KEY", "");
     const response = await post({ briefId: "monorepo", scenario: "retry", role: "research", kind: "malformed" });
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toContain("application/x-ndjson");
@@ -40,6 +41,7 @@ describe("POST /api/run (scripted mode, real timings)", () => {
 
   it("rejects bad requests before starting a run", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "");
+    vi.stubEnv("GEMINI_API_KEY", "");
     for (const body of ["nope", { briefId: "unknown" }, { scenario: "explode", briefId: "monorepo" }, { brief: "A free-text brief that is long enough" }, { briefId: "monorepo", role: "ceo" }]) {
       expect((await post(body, "10.0.0.2")).status, JSON.stringify(body)).toBe(400);
     }
@@ -47,6 +49,7 @@ describe("POST /api/run (scripted mode, real timings)", () => {
 
   it("refuses invalid requests before they count against the rate limit; the limiter caps a key", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "");
+    vi.stubEnv("GEMINI_API_KEY", "");
     const statuses: number[] = [];
     for (let i = 0; i < 22; i++) statuses.push((await post({ briefId: "unknown" }, "10.0.0.3")).status);
     // Invalid requests are refused before the limiter, so they never count against it.
@@ -59,6 +62,7 @@ describe("POST /api/run (scripted mode, real timings)", () => {
 describe("GET /api/graph", () => {
   it("returns the mode, limits and topology", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "");
+    vi.stubEnv("GEMINI_API_KEY", "");
     const body = (await (await graphGET()).json()) as { mode: string; topology: { pipeline: { nodes: string[] } }; limits: { maxAttempts: number } };
     expect(body.mode).toBe("scripted");
     expect(body.limits.maxAttempts).toBe(3);

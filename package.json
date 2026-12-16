@@ -17,6 +17,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "node scripts/e2e.mjs",
+    "live": "tsx --env-file-if-exists=.env.local scripts/live-run.ts",
     "graph:mermaid": "tsx scripts/print-mermaid.ts"
   },
   "dependencies": {

@@ -1,5 +1,6 @@
 import { DEFAULT_LIMITS, type Limits } from "@/pipeline/types";
 import { createClaudeModel, DEFAULT_MODEL } from "./claude";
+import { createGeminiModel, DEFAULT_GEMINI_MODEL } from "./gemini";
 import { createScriptedModel } from "./scripted";
 import type { LLM } from "./types";
 
@@ -9,7 +10,9 @@ export interface ModeInfo {
 }
 
 export function currentMode(env: NodeJS.ProcessEnv = process.env): ModeInfo {
-  return env.ANTHROPIC_API_KEY ? { mode: "live", model: env.ANTHROPIC_MODEL || DEFAULT_MODEL } : { mode: "scripted", model: "scripted" };
+  if (env.ANTHROPIC_API_KEY) return { mode: "live", model: env.ANTHROPIC_MODEL || DEFAULT_MODEL };
+  if (env.GEMINI_API_KEY) return { mode: "live", model: env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL };
+  return { mode: "scripted", model: "scripted" };
 }
 
 /** A real model needs real deadlines. The scripted timings would abort every call. */
@@ -20,5 +23,7 @@ export function limitsFor(mode: ModeInfo["mode"]): Limits {
 }
 
 export function createModel(env: NodeJS.ProcessEnv = process.env): LLM {
-  return currentMode(env).mode === "live" ? createClaudeModel() : createScriptedModel();
+  if (env.ANTHROPIC_API_KEY) return createClaudeModel();
+  if (env.GEMINI_API_KEY) return createGeminiModel();
+  return createScriptedModel();
 }

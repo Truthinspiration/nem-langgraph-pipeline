@@ -85,8 +85,8 @@ export function HowItWorks() {
               rules that scores whatever it is given, so thin work really does change the result.
             </li>
             <li>
-              <span className="text-bone">With an API key:</span> all four roles call Claude instead, under the same checks and limits. That path has only been
-              tested with a stand-in for the model.
+              <span className="text-bone">With an API key:</span> all four roles call a real model (Gemini or Claude) instead, under the same checks and limits. It has been run on
+              Gemini, and the results are in the README. This public page always uses the prepared text.
             </li>
           </ul>
         </div>

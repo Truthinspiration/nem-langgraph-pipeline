@@ -201,11 +201,15 @@ export function routeAfterJudge(state: PipelineStateType): "finalize" | "reject"
   });
 }
 
+/** Tries for the planner and judge. More than a worker gets, because nothing can stand in for them. */
+export const COORDINATOR_ATTEMPTS = 5;
+
 export function buildPipeline(deps: PipelineDeps) {
   const { llm, limits, now } = deps;
   const worker = buildWorkerGraph(deps);
   /** The planner and judge get a longer deadline than a single worker call. */
   const coordinatorTimeoutMs = limits.workerTimeoutMs * 3;
+  const retryPolicy = { maxAttempts: COORDINATOR_ATTEMPTS, initialInterval: limits.backoffBaseMs * 2, logWarning: false };
 
   const traced =
     <S, R>(node: NodeName, round: (state: S) => number, fn: (state: S, config: LangGraphRunnableConfig) => Promise<R>) =>
@@ -283,12 +287,12 @@ export function buildPipeline(deps: PipelineDeps) {
   });
 
   return new StateGraph(PipelineState)
-    .addNode("planner", planner, { retryPolicy: { maxAttempts: 2 } })
+    .addNode("planner", planner, { retryPolicy })
     // The same compiled subgraph is mounted once per role, so the three run as separate branches.
     .addNode("research", worker)
     .addNode("risk", worker)
     .addNode("cost", worker)
-    .addNode("judge", judge, { retryPolicy: { maxAttempts: 2 } })
+    .addNode("judge", judge, { retryPolicy })
     .addNode("finalize", finalize)
     .addNode("reject", reject)
     .addEdge(START, "planner")

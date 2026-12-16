@@ -1,0 +1,268 @@
+model gemini-3.5-flash-lite, scenario happy
+
+# Should a 12-person team move its self-hosted Postgres to a managed service?
+research round 0 try 1 (primary): error in 827 ms, Gemini returned 503
+cost round 0 try 1 (primary): error in 2396 ms, Gemini returned 503
+risk round 0 try 1 (primary): error in 2606 ms, Gemini returned 503
+cost round 0 try 2 (primary): error in 1366 ms, Gemini returned 503
+cost round 0 try 3 (primary): error in 2835 ms, Gemini returned 503
+cost round 0 try 4 (fallback): ok in 1772 ms
+research round 0 try 2 (primary): ok in 9392 ms
+risk round 0 try 2 (primary): ok in 8589 ms
+judge: approve, 18/20. Scored 18 of 20 against a threshold of 16, with no criterion below 2. Cost came from the fallback path and is flagged as a caveat.
+{
+  "status": "approved",
+  "brief": "Should a 12-person team move its self-hosted Postgres to a managed service?",
+  "bottomLine": "The decision brief provides a solid foundation for evaluating the Postgres migration, backed by thorough research and clear risk mitigations. While the cost section is degraded, it still delivers actionable estimates on infrastructure markups and engineering hours. The sections align well: they acknowledge higher direct financial costs and minor lock-in risks, but strongly justify the trade-off by eliminating database operational overhead for a 12-person team. Proceed with the migration contingent on a staging validation period, peak p99 load sizing, and strict read-only cutover enforcement.",
+  "sections": [
+    {
+      "role": "research",
+      "quality": "full",
+      "summary": "For a 12-person engineering team, migrating self-hosted Postgres to a managed service (AWS RDS, GCP Cloud SQL, or Azure Database) shifts operational burden. These services provide high availability and automated backups, but restrict superuser access and custom extensions. Assuming standard relational workloads, the move trades OS-level control for reduced DBA toil.",
+      "findings": [
+        {
+          "claim": "Managed providers limit superuser access and restrict specific PostgreSQL extensions, which can break non-standard setups.",
+          "evidence": "AWS RDS, Cloud SQL, and Azure restrict extensions requiring filesystem access or specific system privileges. They rely on curated lists of pre-approved extensions like PostGIS and pg_stat_statements."
+        },
+        {
+          "claim": "Migration downtime can be minimized using logical replication or managed migration tools.",
+          "evidence": "Standard pg_dump requires maintenance windows proportional to database size. Using logical replication or services like AWS DMS allows continuous data sync with cutover windows under ten minutes."
+        },
+        {
+          "claim": "Operational overhead drops significantly regarding backups, minor version patches, and failover automation.",
+          "evidence": "Self-hosted setups demand custom scripting for point-in-time recovery. Managed services automate these with predictable SLAs, saving an estimated 10-15 hours of engineering time per week."
+        },
+        {
+          "claim": "Total cost of ownership increases in raw infrastructure spend, but is offset by reclaimed engineering capacity.",
+          "evidence": "Instance pricing includes a markup over raw cloud compute costs. However, for a 12-person team without a dedicated DBA, avoiding infrastructure fires justifies the cost premium."
+        }
+      ],
+      "recommendation": "Migrate to the managed PostgreSQL provider matching your primary cloud infrastructure to minimize networking friction. Audit current extensions and custom configurations first. Use logical replication for a low-downtime cutover, and run a staging environment on the managed platform for at least two weeks to validate performance and backup restores."
+    },
+    {
+      "role": "risk",
+      "quality": "full",
+      "summary": "Moving self-hosted Postgres to a managed service reduces operational overhead for a 12-person team, but introduces cutover data loss risks, performance throttling from strict cloud limits, and long-term vendor lock-in. We recommend proceeding only with rigorous dry runs, enforced read-only cutover modes, and p99-based sizing.",
+      "findings": [
+        {
+          "claim": "Final write inconsistencies and transaction loss can occur during the final cutover window if replication lags or connection draining fails.",
+          "evidence": "Using logical replication or basic dumps without strict read-only enforcement during cutover risks dropping tail transactions, leading to silent data divergence between old and new instances."
+        },
+        {
+          "claim": "Managed service IOPS and connection pooling limits can cause unexpected throttling under peak loads compared to over-provisioned self-hosted hardware.",
+          "evidence": "Cloud providers enforce strict burst limits on IOPS and CPU credits. Without sizing based on actual p99 load profiles rather than averages, queries will queue and time out."
+        },
+        {
+          "claim": "Relying on proprietary extensions or cross-AZ VPC setups can increase lock-in and introduce hidden network latency penalties.",
+          "evidence": "Managed Postgres offerings bundle specific monitoring or backup tools, and cross-AZ traffic incurs network hops that degrade performance if application pods are not co-located."
+        }
+      ],
+      "recommendation": "Proceed with a conditional migration. Enforce a strict read-only mode during cutover to prevent write loss, size instance IOPS based on peak p99 benchmarks rather than averages, and restrict usage of proprietary extensions to maintain portability against vendor lock-in."
+    },
+    {
+      "role": "cost",
+      "quality": "fallback",
+      "summary": "Migrating self-hosted Postgres to a managed service increases direct financial spend while significantly reducing ongoing operational and maintenance overhead for the engineering team.",
+      "findings": [
+        {
+          "claim": "Direct infrastructure and licensing costs will rise.",
+          "evidence": "Managed Postgres providers typically charge a 2x to 3x markup over raw compute and storage, plus potential egress fees."
+        },
+        {
+          "claim": "Migration requires substantial upfront engineering hours.",
+          "evidence": "Assuming standard schema complexity, planning, testing, and zero-downtime execution will consume roughly 80 to 120 engineering hours."
+        }
+      ],
+      "recommendation": "Proceed with the migration only if the reclaimed maintenance hours directly translate to higher-value product delivery for the 12-person team."
+    }
+  ],
+  "caveats": [
+    "Cost is a fallback answer: 3 attempts failed (last: Gemini returned 503). This is the shorter fallback answer."
+  ],
+  "scores": {
+    "coverage": 4,
+    "evidence": 4,
+    "consistency": 5,
+    "actionability": 5
+  },
+  "total": 18,
+  "threshold": 16,
+  "revisionRounds": 0
+}
+approved in 23509 ms
+
+# Should a 30-person startup replace its home-built login with a hosted identity provider?
+risk round 0 try 1 (primary): error in 1985 ms, Gemini returned 503
+cost round 0 try 1 (primary): error in 3565 ms, Gemini returned 503
+risk round 0 try 2 (primary): error in 1877 ms, Gemini returned 503
+research round 0 try 1 (primary): ok in 10268 ms
+risk round 0 try 3 (primary): ok in 4631 ms
+cost round 0 try 2 (primary): ok in 7581 ms
+judge: approve, 19/20. Scored 19 of 20 against a threshold of 16, with no criterion below 2.
+{
+  "status": "approved",
+  "brief": "Should a 30-person startup replace its home-built login with a hosted identity provider?",
+  "bottomLine": "Moving away from a home-built login is well-justified for a 30-person startup. While upfront integration will consume 40 to 80 engineering hours and requires careful handling of user credentials and data residency to prevent lockouts or compliance issues, the long-term savings in security maintenance easily outweigh the costs. Proceed with a hosted provider like Clerk or Auth0, implementing a phased cutover and standard OIDC wrappers to minimize vendor lock-in.",
+  "sections": [
+    {
+      "role": "research",
+      "quality": "full",
+      "summary": "For a 30-person startup maintaining a home-built login, moving to a hosted identity provider like Clerk, Auth0, or AWS Cognito eliminates security maintenance overhead. These platforms offer robust SDKs and secure auth primitives, but differ in developer experience, pricing scale, and custom database migration complexity.",
+      "findings": [
+        {
+          "claim": "Clerk provides superior developer experience for modern web stacks compared to Auth0 and Cognito.",
+          "evidence": "Clerk offers drop-in UI components and deeply integrated React and Next.js SDKs, reducing initial implementation time to hours. In contrast, Cognito requires extensive boilerplate and Auth0's SDKs are more fragmented across frameworks."
+        },
+        {
+          "claim": "Migrating existing user passwords from a custom database can be achieved via lazy migration or batch import.",
+          "evidence": "Auth0 and Cognito support lazy migration hooks that verify legacy hashes on first login, avoiding the need to insecurely export or force-reset user credentials upfront. Clerk supports comparable custom migration strategies via backend APIs."
+        },
+        {
+          "claim": "AWS Cognito is cost-effective at high scale but suffers from notoriously poor developer experience.",
+          "evidence": "Cognito integrates natively with AWS architectures and offers cheap active user pricing, but its documentation, console UI, and error messages introduce significant friction for early-stage engineering teams trying to move fast."
+        },
+        {
+          "claim": "Auth0 offers the most robust extensibility and enterprise readiness for future growth.",
+          "evidence": "Auth0 supports post-login Actions written in Node.js, extensive protocol support including SAML and OIDC, and enterprise federation out of the box, making it ideal if the startup plans to target enterprise buyers early."
+        }
+      ],
+      "recommendation": "Adopt Clerk or Auth0 based on your primary tech stack, and avoid AWS Cognito for a 30-person startup to minimize engineering friction. Implement a lazy migration strategy where legacy password hashes are validated on-the-fly during the first post-migration login. Assume your current system uses standard salted hashing like bcrypt that can be mapped or verified via custom APIs."
+    },
+    {
+      "role": "risk",
+      "quality": "full",
+      "summary": "Migrating to a hosted IdP eliminates custom auth maintenance debt but introduces distinct cutover, lock-in, and compliance risks. For a 30-person startup, the primary threats are user lockouts during cutover, API drift leading to vendor lock-in, and residency gaps. We recommend proceeding only with phased password resets and strict OIDC adherence.",
+      "findings": [
+        {
+          "claim": "User lockout and session invalidation are likely during cutover if migration scripts fail to map legacy password hashes or active session tokens.",
+          "evidence": "Most hosted IdPs cannot ingest salted legacy hashes directly, requiring a forced password reset on first login. Without a parallel fallback or grace period, active users will be dropped mid-session, halting team operations."
+        },
+        {
+          "claim": "Integration with proprietary IdP SDKs and custom claims creates significant vendor lock-in, making future migration complex and costly.",
+          "evidence": "Relying on vendor-specific extensions for user metadata ties our auth surface directly to their infrastructure. Extracting user stores and rewriting token validation logic later will consume critical engineering capacity."
+        },
+        {
+          "claim": "Data residency and compliance violations may occur if the hosted IdP stores PII outside required geographic boundaries.",
+          "evidence": "Standard tiers of popular IdPs often replicate data globally. If our startup targets enterprise clients requiring strict regional data residency, failing to configure dedicated regional tenants risks compliance breaches."
+        }
+      ],
+      "recommendation": "Proceed conditionally. First, enforce regional data residency settings to satisfy compliance. Second, use a phased cutover with a 14-day parallel run for legacy and new auth to prevent mass lockouts. Third, wrap authentication behind standard OIDC interfaces to limit direct SDK coupling and mitigate vendor lock-in."
+    },
+    {
+      "role": "cost",
+      "quality": "full",
+      "summary": "Migrating to a hosted identity provider shifts expenses from unpredictable engineering maintenance to predictable subscription fees. For a 30-person startup, the initial integration takes 40 to 80 engineering hours, but it eliminates ongoing security patching and compliance overhead. Over time, subscription costs scale with active users, which is easily offset by freeing up developer time for core product features.",
+      "findings": [
+        {
+          "claim": "Initial integration requires a moderate upfront engineering investment.",
+          "evidence": "Replacing a home-built login with a hosted IdP typically consumes 40 to 80 engineering hours to configure SDKs, migrate user records, and test authentication flows."
+        },
+        {
+          "claim": "Ongoing maintenance and security patching costs drop significantly.",
+          "evidence": "A home-built solution demands continuous developer time to handle password resets, MFA, vulnerability patches, and compliance audits, whereas a hosted provider absorbs these operational burdens."
+        },
+        {
+          "claim": "Subscription pricing scales with active users and introduces predictable variable costs.",
+          "evidence": "Hosted IdPs charge per monthly active user, which represents a minor expense at early startup scale but requires monitoring as user acquisition accelerates."
+        }
+      ],
+      "recommendation": "Adopt the hosted identity provider if your team currently spends more than ten hours a month on authentication maintenance. The upfront cost of 40 to 80 engineering hours pays for itself by eliminating security liabilities and freeing up developer capacity."
+    }
+  ],
+  "caveats": [],
+  "scores": {
+    "coverage": 5,
+    "evidence": 5,
+    "consistency": 4,
+    "actionability": 5
+  },
+  "total": 19,
+  "threshold": 16,
+  "revisionRounds": 0
+}
+approved in 21342 ms
+
+# Should we merge our four services and two frontends into a monorepo?
+cost round 0 try 1 (primary): error in 3238 ms, Gemini returned 503
+research round 0 try 1 (primary): ok in 9877 ms
+risk round 0 try 1 (primary): ok in 10055 ms
+cost round 0 try 2 (primary): ok in 23102 ms
+judge: approve, 20/20. Scored 20 of 20 against a threshold of 16, with no criterion below 2.
+{
+  "status": "approved",
+  "brief": "Should we merge our four services and two frontends into a monorepo?",
+  "bottomLine": "Consolidating our four services and two frontends into a monorepo using Nx is strongly supported across all three specialist sections. The research confirms that a six-component scale benefits from Nx's balance of caching and local velocity, while avoiding polyrepo dependency drift. Risk and cost analyses correctly highlight that success hinges on implementing incremental build tooling and strict boundary enforcement upfront. With an estimated investment of 160 to 240 engineering hours and dedicated tooling setup, the migration is viable and will eliminate shared-library version skew, provided we enforce strict code ownership and CI caching from day one.",
+  "sections": [
+    {
+      "role": "research",
+      "quality": "full",
+      "summary": "Consolidating four services and two frontends into a monorepo offers three main paths: maintaining separate repos, using Git submodules, or adopting a dedicated tool like Nx or Bazel. For a six-component scale, polyrepos cause shared-library version drift, while submodules frustrate developers. Nx provides a balanced, cache-friendly approach, whereas Bazel offers extreme scale with prohibitive configuration overhead.",
+      "findings": [
+        {
+          "claim": "Nx provides the best developer experience and fastest setup for mixed TypeScript and backend stacks compared to Bazel or submodules.",
+          "evidence": "Nx offers native dependency graph analysis, incremental builds, and caching out of the box. Bazel demands heavy custom rule writing, and Git submodules frequently corrupt local checkouts."
+        },
+        {
+          "claim": "Monorepos eliminate shared library version skew and simplify cross-service changes.",
+          "evidence": "Polyrepos require publishing packages and updating downstream lockfiles for contract changes. A monorepo allows atomic commits that update shared logic and consumers simultaneously."
+        },
+        {
+          "claim": "CI/CD pipelines will slow down severely without intelligent task orchestration and caching.",
+          "evidence": "Building all four services and two frontends on every push wastes runner time. Tools like Nx mitigate this by executing builds only for projects affected by the current Git diff."
+        }
+      ],
+      "recommendation": "Adopt a monorepo structure utilizing Nx. For six components, Nx strikes the right balance of immediate developer velocity, built-in caching, and low maintenance. Enforce architectural boundaries via Nx project tags to prevent circular dependencies. Avoid Bazel unless you have dedicated platform engineers and multi-language build requirements."
+    },
+    {
+      "role": "risk",
+      "quality": "full",
+      "summary": "Migrating four services and two frontends to a monorepo introduces severe CI/CD bottlenecking, scaling build times, and blurred ownership boundaries. While a single repository simplifies atomic cross-service changes, it risks developer velocity degradation without robust tooling like Bazel or Nx and strict CODEOWNERS files. We must weigh the operational overhead of managing distributed repos against the scaling limits of a unified CI pipeline.",
+      "findings": [
+        {
+          "claim": "CI/CD pipelines will bottleneck and build times will balloon without intelligent incremental builds.",
+          "evidence": "A unified repo means every PR risks triggering broad test suites. Without caching and task orchestration tools, CI runtimes will scale linearly with codebase size, directly stalling developer feedback loops."
+        },
+        {
+          "claim": "Code ownership boundaries will blur, leading to unauthorized or accidental breaking changes across domains.",
+          "evidence": "Putting frontends and backend services in one place removes natural friction for cross-domain edits. Developers may bypass team boundaries without enforced CODEOWNERS configurations and automated API contract testing."
+        },
+        {
+          "claim": "Flaky integration tests will multiply, reducing overall pipeline reliability and trust in CI results.",
+          "evidence": "Combining separate service test suites into a single environment increases shared state collisions and resource contention. Without strict containerization and mocked dependencies, intermittent test failures will grind deployments to a halt."
+        }
+      ],
+      "recommendation": "Proceed with the monorepo migration only if you first implement strict tooling and governance guardrails. Mandate an incremental build system like Bazel or Nx, enforce module boundaries via linting rules, and configure rigid CODEOWNERS files. Without these prerequisites, the velocity gains of a unified codebase will be entirely negated by CI bottlenecks and coordination overhead."
+    },
+    {
+      "role": "cost",
+      "quality": "full",
+      "summary": "Migrating four services and two frontends into a monorepo incurs significant upfront engineering costs and tooling overhead, offset by long-term consistency. The initial migration requires substantial CI/CD refactoring and developer hours. Without robust tooling, CI build times will degrade. We should proceed only if cross-service refactoring frequency justifies the transition cost.",
+      "findings": [
+        {
+          "claim": "Initial migration demands 160 to 240 engineering hours to restructure repositories and align build pipelines.",
+          "evidence": "Combining four distinct backend services and two frontends requires standardizing linters, test runners, and deployment scripts, plus rewriting existing CI/CD configurations from scratch."
+        },
+        {
+          "claim": "CI/CD compute costs will increase initially unless intelligent incremental build tooling is implemented.",
+          "evidence": "Building all components on every commit wastes cloud resources. Adopting tools like Nx or Bazel requires upfront setup time to enable caching and affected-only builds."
+        },
+        {
+          "claim": "Ongoing developer overhead shifts from dependency version synchronization to monorepo toolchain maintenance.",
+          "evidence": "While shared libraries become trivial to update, someone must maintain orchestration tooling, address git checkout size bloat, and resolve workspace lockfile conflicts."
+        }
+      ],
+      "recommendation": "Proceed with the monorepo migration only if you dedicate an engineer to set up incremental build tooling like Nx or Bazel prior to merging code. Budget 200 hours for the transition. If your team lacks capacity to maintain custom build caching, stay with polyrepos to avoid crippling CI queue times."
+    }
+  ],
+  "caveats": [],
+  "scores": {
+    "coverage": 5,
+    "evidence": 5,
+    "consistency": 5,
+    "actionability": 5
+  },
+  "total": 20,
+  "threshold": 16,
+  "revisionRounds": 0
+}
+approved in 44658 ms

@@ -64,9 +64,33 @@ You choose which worker fails and how: a thrown error, a timeout, or malformed o
 There is one model interface with two implementations.
 
 - **Scripted**, used when no API key is set. Planner and worker text is pre-authored for three preset briefs and returned after a short delay. The judge is not scripted: it scores whatever sections are in state with a rule-based rubric, so a degraded, thin or missing section changes the scores and the verdict. Free-text briefs are disabled in this mode.
-- **Live**, used when `ANTHROPIC_API_KEY` is set. All four roles call Claude with structured outputs. The replies go through the same schemas, limits and verdict rules, and free-text briefs are enabled.
+- **Live**, used when `GEMINI_API_KEY` or `ANTHROPIC_API_KEY` is set. All four roles call the model with structured outputs and the same prompts. The replies go through the same schemas, limits and verdict rules, and free-text briefs are enabled.
 
 The UI says which one is active.
+
+## Run on a real model
+
+On 16 December 2026 the pipeline ran on `gemini-3.5-flash-lite` (free tier): three preset briefs as normal, then the same three with the Risk worker's main calls broken on purpose. Google's API was returning 503 "overloaded" errors at the time, so every run also hit failures nobody injected. Full output is in [`docs/live-runs`](docs/live-runs).
+
+| | Approved | Rejected | Crashed |
+|---|---|---|---|
+| No injected failures | 3 (one with a fallback section) | 0 | 0 |
+| Risk worker broken | 1 (two fallback sections) | 2 | 0 |
+
+**What it found, and what changed.** On the first attempt two of three runs died, because the planner was only tried twice. The planner and judge now get five tries with a growing wait. The table is from after that change.
+
+**What is still weak.**
+
+- The AI judge is generous. It gave 20 of 20 to a brief in which two of the three sections were short fallback answers.
+- Specialists state numbers with no source, such as "10-15 hours of engineering time per week" saved, and the judge scored evidence 4 of 5.
+- In one brief, Research recommended checking old password hashes at first login while Risk said most providers cannot accept them. The judge still gave consistency 4 of 5 and the summary did not mention it.
+
+Run it yourself with a key in `.env.local`:
+
+```bash
+npm run live                    # no injected failures
+npm run live fallback-approved  # the Risk worker's main calls fail
+```
 
 ## Run it
 
@@ -78,14 +102,14 @@ npm run dev          # http://localhost:3102
 ```
 
 ```bash
-npm test             # 68 tests (vitest), including every scenario through the compiled graph
+npm test             # 71 tests (vitest), including every scenario through the compiled graph
 npm run lint
 npm run typecheck
 npm run build && npm start
 npm run test:e2e     # drives the running production build in headless Chromium
 ```
 
-The tests run the real graph with real timers scaled down. They cover each scenario's path and final status, that the three workers overlap in time, that a malformed reply triggers a retry, the retry and revision limits, cancellation, the verdict rules, the Claude adapter with a mocked SDK call, and the streaming route end to end.
+The tests run the real graph with real timers scaled down. They cover each scenario's path and final status, that the three workers overlap in time, that a malformed reply triggers a retry, the retry and revision limits, cancellation, the verdict rules, the Gemini and Claude adapters with mocked calls, and the streaming route end to end.
 
 ## Deploy
 
@@ -97,14 +121,18 @@ No environment variables are needed; the deploy runs the scripted model. Optiona
 
 | Variable | Effect |
 |---|---|
-| `ANTHROPIC_API_KEY` | Agents call Claude and free-text briefs are enabled. |
+| `GEMINI_API_KEY` | Agents call Gemini and free-text briefs are enabled. |
+| `GEMINI_MODEL` | Model to use. Defaults to `gemini-3.5-flash-lite`. |
+| `ANTHROPIC_API_KEY` | Agents call Claude instead. Takes priority when both keys are set. |
 | `ANTHROPIC_MODEL` | Model to use. Defaults to `claude-opus-5-5`. |
 
 The run endpoint validates input, caps brief length, rate limits each client and caps concurrent runs, with tighter limits in live mode. Those limits are held in memory per server instance. Set a spend limit on any key used in a public deploy.
 
 ## Limitations
 
-- The live Claude path is tested with a mocked SDK call. It has not been run against the real API from this repo, so prompt quality and timings in live mode are unverified.
+- The live path has been run on Gemini only, for six runs (see above). The Claude path is tested with a mocked SDK call and has not been run against the real API.
+- The specialists have no tools or search. Figures in a live brief come from the model, not from a source.
+- If a revision fails completely, its empty result replaces the earlier usable draft, so the run is rejected.
 - In scripted mode the planner and worker text does not respond to the judge's feedback: a revision returns the full pre-written answer. The routing around it is real.
 - The scripted judge is a set of rules about structure (findings, evidence, recommendations, stances). It does not judge whether a claim is true.
 - Timeout injection is only offered with the scripted model, where a call's deadline is 1.5 seconds. With a real model the deadline is 45 seconds.
@@ -118,7 +146,7 @@ src/pipeline/state.ts      state annotations and reducers
 src/pipeline/judge.ts      rubric and verdict rules
 src/pipeline/run.ts        runs the graph and yields its event stream
 src/pipeline/view.ts       folds events into what the UI draws
-src/llm/                   model interface, scripted model, Claude model, fault injection
+src/llm/                   model interface, scripted, Gemini and Claude models, fault injection
 src/app/api/run            the streaming endpoint
 src/components/            the UI
 tests/

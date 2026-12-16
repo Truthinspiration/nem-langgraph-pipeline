@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { FAILURE_KINDS } from "@/llm/faults";
 import { createScriptedModel } from "@/llm/scripted";
 import type { LLM } from "@/llm/types";
-import { backoffDelay, dispatchPlan, routeAfterAttempt, routeAfterJudge } from "@/pipeline/graph";
+import { backoffDelay, COORDINATOR_ATTEMPTS, dispatchPlan, routeAfterAttempt, routeAfterJudge } from "@/pipeline/graph";
 import { SCENARIOS } from "@/pipeline/scenarios";
 import { appendAll, mergeResults, type PipelineStateType, type WorkerStateType } from "@/pipeline/state";
 import { readTopology } from "@/pipeline/topology";
@@ -148,12 +148,16 @@ describe("parallelism", () => {
 });
 
 describe("failures outside the workers", () => {
-  it("retries the planner once with LangGraph's retry policy, then reports an error", async () => {
+  it("keeps retrying the planner and judge through a short outage, then reports an error", async () => {
     let calls = 0;
     const inner = createScriptedModel(SCALE);
-    const flaky: LLM = { ...inner, plan: async (i, o) => (++calls === 1 ? Promise.reject(new Error("planner 500")) : inner.plan(i, o)) };
+    const flaky: LLM = { ...inner, plan: async (i, o) => (++calls < COORDINATOR_ATTEMPTS ? Promise.reject(new Error("planner 500")) : inner.plan(i, o)) };
     expect(lastStatus(await run({ llm: flaky }))).toBe("approved");
-    expect(calls).toBe(2);
+    expect(calls).toBe(COORDINATOR_ATTEMPTS);
+
+    let judgeCalls = 0;
+    const flakyJudge: LLM = { ...inner, judge: async (i, o) => (++judgeCalls < COORDINATOR_ATTEMPTS ? Promise.reject(new Error("judge 503")) : inner.judge(i, o)) };
+    expect(lastStatus(await run({ llm: flakyJudge }))).toBe("approved");
 
     const dead: LLM = { ...inner, plan: async () => Promise.reject(new Error("planner 500")) };
     const events = await run({ llm: dead });

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { currentMode, limitsFor } from "@/llm";
 import { createClaudeModel, type ParseFn } from "@/llm/claude";
+import { createGeminiModel } from "@/llm/gemini";
 import { withFaults } from "@/llm/faults";
 import { createScriptedModel } from "@/llm/scripted";
 import { SCRIPTED_BRIEFS } from "@/llm/scripted-content";
@@ -122,11 +123,41 @@ describe("Claude model (SDK call mocked; never run against the live API in this 
   });
 });
 
+describe("Gemini model (network call mocked)", () => {
+  const reply = (body: unknown, status = 200) => vi.fn<typeof fetch>(async () => new Response(JSON.stringify(body), { status }));
+  const output = (text: string) => ({ status: "completed", steps: [{ type: "thought" }, { type: "model_output", content: [{ type: "text", text }] }] });
+
+  it("sends a schema-constrained request, keeps the key out of the URL and returns the parsed reply", async () => {
+    const send = reply(output(JSON.stringify(content.work.risk)));
+    const model = createGeminiModel("secret", "gemini-3.8-flash", send);
+    expect(await model.work({ ...call, feedback: "add evidence" }, { signal })).toEqual(content.work.risk);
+    const [url, init] = send.mock.calls[0]!;
+    expect(String(url)).not.toContain("secret");
+    expect(init!.headers).toMatchObject({ "x-goog-api-key": "secret" });
+    expect(init!.signal).toBe(signal);
+    const body = JSON.parse(String(init!.body));
+    expect(body).toMatchObject({ model: "gemini-3.8-flash", store: false, response_format: { mime_type: "application/json", schema: { type: "object" } } });
+    expect(body.system_instruction).toContain("risk specialist");
+    expect(body.input).toContain("The reviewer said: add evidence");
+  });
+  it("turns an HTTP error, an unfinished reply and bad JSON into errors the worker can retry", async () => {
+    const work = (send: typeof fetch) => createGeminiModel("k", "m", send).work(call, { signal });
+    await expect(work(reply({ error: { message: "project 123" } }, 429))).rejects.toThrow(/^Gemini returned 429$/);
+    await expect(work(reply({ status: "incomplete" }))).rejects.toThrow(/incomplete/);
+    await expect(work(reply(output("{ not json")))).rejects.toThrow(/valid JSON/);
+  });
+});
+
 describe("mode selection", () => {
   it("is scripted without a key and live with one", () => {
     expect(currentMode({} as NodeJS.ProcessEnv)).toEqual({ mode: "scripted", model: "scripted" });
     expect(currentMode({ ANTHROPIC_API_KEY: "k" } as unknown as NodeJS.ProcessEnv)).toEqual({ mode: "live", model: "claude-opus-5-5" });
     expect(currentMode({ ANTHROPIC_API_KEY: "k", ANTHROPIC_MODEL: "claude-haiku-5-5" } as unknown as NodeJS.ProcessEnv).model).toBe("claude-haiku-5-5");
+  });
+  it("uses Gemini when only a Gemini key is set", () => {
+    const env = (vars: Record<string, string>) => vars as unknown as NodeJS.ProcessEnv;
+    expect(currentMode(env({ GEMINI_API_KEY: "k" }))).toEqual({ mode: "live", model: "gemini-3.5-flash-lite" });
+    expect(currentMode(env({ GEMINI_API_KEY: "k", ANTHROPIC_API_KEY: "k" })).model).toBe("claude-opus-5-5");
   });
   it("gives a real model a realistic deadline", () => {
     expect(limitsFor("scripted")).toEqual(DEFAULT_LIMITS);

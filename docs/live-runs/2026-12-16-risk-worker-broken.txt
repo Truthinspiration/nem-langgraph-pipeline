@@ -1,0 +1,193 @@
+model gemini-3.5-flash-lite, scenario fallback-approved
+
+# Should a 12-person team move its self-hosted Postgres to a managed service?
+risk round 0 try 1 (primary): error in 322 ms, 503 upstream unavailable (injected fault on risk model call)
+risk round 0 try 2 (primary): error in 322 ms, 503 upstream unavailable (injected fault on risk model call)
+risk round 0 try 3 (primary): error in 322 ms, 503 upstream unavailable (injected fault on risk model call)
+risk round 0 try 4 (fallback): ok in 2707 ms
+cost round 0 try 1 (primary): ok in 10341 ms
+research round 0 try 1 (primary): ok in 11683 ms
+judge: revise, 18/20. Not adequate: Risk. Sending Risk back with feedback (revision 1 of 1).
+risk round 1 try 1 (primary): error in 322 ms, 503 upstream unavailable (injected fault on risk model call)
+risk round 1 try 2 (primary): error in 331 ms, 503 upstream unavailable (injected fault on risk model call)
+risk round 1 try 3 (primary): error in 323 ms, 503 upstream unavailable (injected fault on risk model call)
+risk round 1 try 4 (fallback): error in 7257 ms, Gemini returned 503
+judge: reject, 13/20. Scored 13 of 20; the threshold is 16. Risk produced no analysis: its model calls and its fallback all failed.
+{
+  "status": "rejected",
+  "brief": "Should a 12-person team move its self-hosted Postgres to a managed service?",
+  "reasons": [
+    "Scored 13 of 20; the threshold is 16.",
+    "Risk produced no analysis: its model calls and its fallback all failed."
+  ],
+  "sections": [
+    {
+      "role": "research",
+      "quality": "full",
+      "attempts": 1,
+      "note": null
+    },
+    {
+      "role": "risk",
+      "quality": "stub",
+      "attempts": 4,
+      "note": "3 attempts failed (last: 503 upstream unavailable (injected fault on risk model call)), and the fallback call failed too (Gemini returned 503). No analysis was produced."
+    },
+    {
+      "role": "cost",
+      "quality": "full",
+      "attempts": 1,
+      "note": null
+    }
+  ],
+  "scores": {
+    "coverage": 2,
+    "evidence": 4,
+    "consistency": 4,
+    "actionability": 3
+  },
+  "total": 13,
+  "threshold": 16,
+  "revisionRounds": 1,
+  "nextSteps": [
+    "Check the model endpoint behind the Risk worker, then run again.",
+    "No brief was issued: a decision brief with a missing section is worse than none."
+  ]
+}
+rejected in 49587 ms
+
+# Should a 30-person startup replace its home-built login with a hosted identity provider?
+risk round 0 try 1 (primary): error in 322 ms, 503 upstream unavailable (injected fault on risk model call)
+risk round 0 try 2 (primary): error in 321 ms, 503 upstream unavailable (injected fault on risk model call)
+research round 0 try 1 (primary): error in 1809 ms, Gemini returned 503
+risk round 0 try 3 (primary): error in 321 ms, 503 upstream unavailable (injected fault on risk model call)
+risk round 0 try 4 (fallback): ok in 2349 ms
+research round 0 try 2 (primary): error in 4387 ms, Gemini returned 503
+cost round 0 try 1 (primary): ok in 9128 ms
+research round 0 try 3 (primary): error in 1357 ms, Gemini returned 503
+research round 0 try 4 (fallback): ok in 2174 ms
+judge: approve, 20/20. Scored 20 of 20 against a threshold of 16, with no criterion below 2. Research, Risk came from the fallback path and is flagged as a caveat.
+{
+  "status": "approved",
+  "brief": "Should a 30-person startup replace its home-built login with a hosted identity provider?",
+  "bottomLine": "The decision brief makes a compelling, well-evidenced case for adopting a hosted identity provider. Despite research and risk sections being degraded fallbacks, they successfully cover viable vendors, failure modes, and practical mitigations. The cost section rigorously outlines financial and engineering tradeoffs, showing that upfront migration costs are quickly offset by eliminating ongoing security and maintenance drains. All sections are mutually consistent and action-oriented, providing a clear and reliable path forward for the engineering team.",
+  "sections": [
+    {
+      "role": "research",
+      "quality": "fallback",
+      "summary": "Adopting a hosted identity provider like Auth0, AWS Cognito, or Clerk offloads authentication complexity and security maintenance from our 30-person engineering team. While migration requires careful handling of password hashes and active sessions, standard vendors natively support robust multi-factor authentication and role-based access control.",
+      "findings": [
+        {
+          "claim": "Top vendors provide flexible migration paths for existing user credentials.",
+          "evidence": "Auth0 and Cognito support lazy migration via custom database hooks and AWS Lambda triggers to re-hash passwords on next login."
+        },
+        {
+          "claim": "Hosted providers natively solve compliance and security requirements for MFA and RBAC.",
+          "evidence": "Auth0, Cognito, and Clerk include out-of-the-box UI components and APIs for TOTP, SMS multi-factor authentication, and role-based permissions."
+        }
+      ],
+      "recommendation": "Migrate to a hosted identity provider using a lazy-migration script to preserve existing user sessions and credentials without downtime."
+    },
+    {
+      "role": "risk",
+      "quality": "fallback",
+      "summary": "Replacing the home-built login with a hosted identity provider introduces user lockout and vendor lock-in risks, but these are manageable with staged rollouts and standard protocols. We assume standard compliance requirements apply to user PII.",
+      "findings": [
+        {
+          "claim": "Migration friction like password reset loops or user lockouts is moderately likely without careful identifier mapping.",
+          "evidence": "Users with unverified emails or mismatched legacy password hashes will fail automated migration."
+        },
+        {
+          "claim": "Vendor lock-in and API deprecation risks are low in the short term if using OIDC/OAuth2 standards.",
+          "evidence": "Adhering to standard protocols prevents deep proprietary code coupling."
+        }
+      ],
+      "recommendation": "Proceed with the migration only under a staged rollout that preserves legacy password fallbacks until all active users successfully re-authenticate."
+    },
+    {
+      "role": "cost",
+      "quality": "full",
+      "summary": "Evaluating whether a 30-person startup should replace its home-built login with a hosted identity provider from a cost, engineering time, and ongoing effort perspective. While a hosted IdP introduces a predictable monthly subscription fee and a migration cost, it eliminates recurring security and maintenance overhead, freeing up critical engineering capacity for core product work.",
+      "findings": [
+        {
+          "claim": "Vendor subscription costs are vastly outweighed by current internal maintenance overhead.",
+          "evidence": "A hosted IdP typically costs $150 to $500 monthly for a team and early customer base. Maintaining custom auth consumes an estimated 4 to 8 engineering hours per month in dependency patching, security reviews, and compliance prep, costing more in lost feature velocity than the subscription fee."
+        },
+        {
+          "claim": "Migration requires a predictable upfront engineering investment of one to two sprints.",
+          "evidence": "Integrating a standard OIDC or SAML provider, mapping existing user tables, writing database migration scripts, and safely deprecating legacy endpoints will take roughly 40 to 80 engineering hours, resulting in a short-term, bounded dip in product output."
+        },
+        {
+          "claim": "Ongoing support for federated login edge cases shifts entirely from internal engineering to vendor SLAs.",
+          "evidence": "Custom auth frequently breaks on complex enterprise SSO requests, MFA sync issues, or token expiration edge cases. A hosted IdP absorbs these support tickets into their core product infrastructure, reducing internal developer support overhead to near zero."
+        }
+      ],
+      "recommendation": "Adopt the hosted identity provider. Although it requires a 1 to 2 sprint migration effort and a modest subscription fee, it eliminates ongoing security liabilities, stops the continuous drain of engineering hours on auth maintenance, and natively unlocks enterprise SSO capabilities needed to close B2B deals."
+    }
+  ],
+  "caveats": [
+    "Research is a fallback answer: 3 attempts failed (last: Gemini returned 503). This is the shorter fallback answer.",
+    "Risk is a fallback answer: 3 attempts failed (last: 503 upstream unavailable (injected fault on risk model call)). This is the shorter fallback answer."
+  ],
+  "scores": {
+    "coverage": 5,
+    "evidence": 5,
+    "consistency": 5,
+    "actionability": 5
+  },
+  "total": 20,
+  "threshold": 16,
+  "revisionRounds": 0
+}
+approved in 26118 ms
+
+# Should we merge our four services and two frontends into a monorepo?
+risk round 0 try 1 (primary): error in 322 ms, 503 upstream unavailable (injected fault on risk model call)
+risk round 0 try 2 (primary): error in 368 ms, 503 upstream unavailable (injected fault on risk model call)
+risk round 0 try 3 (primary): error in 323 ms, 503 upstream unavailable (injected fault on risk model call)
+risk round 0 try 4 (fallback): error in 1457 ms, Gemini returned 503
+cost round 0 try 1 (primary): ok in 8508 ms
+research round 0 try 1 (primary): ok in 8631 ms
+judge: reject, 10/20. Scored 10 of 20; the threshold is 16. Risk produced no analysis: its model calls and its fallback all failed.
+{
+  "status": "rejected",
+  "brief": "Should we merge our four services and two frontends into a monorepo?",
+  "reasons": [
+    "Scored 10 of 20; the threshold is 16.",
+    "Risk produced no analysis: its model calls and its fallback all failed."
+  ],
+  "sections": [
+    {
+      "role": "research",
+      "quality": "full",
+      "attempts": 1,
+      "note": null
+    },
+    {
+      "role": "risk",
+      "quality": "stub",
+      "attempts": 4,
+      "note": "3 attempts failed (last: 503 upstream unavailable (injected fault on risk model call)), and the fallback call failed too (Gemini returned 503). No analysis was produced."
+    },
+    {
+      "role": "cost",
+      "quality": "full",
+      "attempts": 1,
+      "note": null
+    }
+  ],
+  "scores": {
+    "coverage": 2,
+    "evidence": 3,
+    "consistency": 3,
+    "actionability": 2
+  },
+  "total": 10,
+  "threshold": 16,
+  "revisionRounds": 0,
+  "nextSteps": [
+    "Check the model endpoint behind the Risk worker, then run again.",
+    "No brief was issued: a decision brief with a missing section is worse than none."
+  ]
+}
+rejected in 16904 ms

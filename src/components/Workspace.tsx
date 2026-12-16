@@ -14,7 +14,7 @@ export function Workspace() {
   const badge = !info
     ? { dot: "bg-dim", text: infoError ?? "Connecting to the pipeline" }
     : info.mode === "live"
-      ? { dot: "bg-acid", text: `Live model (${info.model}): every agent calls Claude.` }
+      ? { dot: "bg-acid", text: `Live model (${info.model}): every agent calls it.` }
       : { dot: "bg-info", text: "Demo mode: the teamwork, retries and judging are real. The agents' written text was prepared in advance." };
 
   const state = running ? "running" : view.outcome ?? "idle";
