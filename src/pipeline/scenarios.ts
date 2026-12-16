@@ -29,9 +29,9 @@ export interface Scenario {
 export const SCENARIOS: Scenario[] = [
   {
     id: "happy",
-    label: "Happy path",
-    injects: "Nothing. Every model call succeeds.",
-    expect: "Three workers run in parallel, the judge approves on the first pass.",
+    label: "Nothing goes wrong",
+    injects: "Nothing. Every agent does its job.",
+    expect: "Three specialists work at the same time and the judge accepts the result first time.",
     expectedStatus: "approved",
     usesWorker: false,
     usesKind: false,
@@ -39,9 +39,9 @@ export const SCENARIOS: Scenario[] = [
   },
   {
     id: "retry",
-    label: "Fails once, retry succeeds",
-    injects: "The chosen worker's first model call fails.",
-    expect: "The worker backs off and retries; attempt 2 succeeds; the judge approves.",
+    label: "One agent fails, then recovers",
+    injects: "The chosen agent's first attempt fails.",
+    expect: "It waits, tries again and succeeds. The judge accepts.",
     expectedStatus: "approved",
     usesWorker: true,
     usesKind: true,
@@ -49,10 +49,10 @@ export const SCENARIOS: Scenario[] = [
   },
   {
     id: "fallback-approved",
-    label: "Fails every time, fallback approved",
-    injects: "Every main model call for the chosen worker fails.",
+    label: "One agent keeps failing, backup answer used",
+    injects: "Every normal attempt by the chosen agent fails.",
     expect:
-      "Retries run out, the fallback path produces a shorter quick take flagged as degraded, and the judge approves with a caveat.",
+      "After three attempts it gives a shorter answer marked as weaker, and the judge accepts with a warning.",
     expectedStatus: "approved",
     usesWorker: true,
     usesKind: true,
@@ -60,10 +60,10 @@ export const SCENARIOS: Scenario[] = [
   },
   {
     id: "fallback-rejected",
-    label: "Fallback too weak, judge rejects",
-    injects: "Every main call and the fallback call for the chosen worker fail.",
+    label: "Even the backup fails, judge says no",
+    injects: "Every attempt fails, and so does the shorter backup answer.",
     expect:
-      "The fallback path can only produce a placeholder with no analysis. The judge scores the gap and rejects; the run ends on the rejected path.",
+      "That part of the brief is empty, so the judge refuses the whole result and says why.",
     expectedStatus: "rejected",
     usesWorker: true,
     usesKind: true,
@@ -71,9 +71,9 @@ export const SCENARIOS: Scenario[] = [
   },
   {
     id: "revision",
-    label: "Judge asks for a revision",
-    injects: "The chosen worker's first draft is valid but thin: one finding, no evidence, no recommendation.",
-    expect: "The judge scores it below the threshold and sends that worker back with feedback; the revision passes.",
+    label: "Work is too thin, judge sends it back",
+    injects: "The chosen agent hands in a thin first draft: one point, no evidence, no recommendation.",
+    expect: "The judge sends it back with feedback, and the second version passes.",
     expectedStatus: "approved",
     usesWorker: true,
     usesKind: false,
@@ -81,9 +81,9 @@ export const SCENARIOS: Scenario[] = [
   },
   {
     id: "revision-rejected",
-    label: "Revision still weak, judge rejects",
-    injects: "The chosen worker returns a thin answer every time, including after feedback.",
-    expect: "The judge spends its one revision round, sees no improvement, and rejects.",
+    label: "Still too thin, judge says no",
+    injects: "The chosen agent hands in thin work every time, even after feedback.",
+    expect: "The judge allows one more try, sees no improvement and says no.",
     expectedStatus: "rejected",
     usesWorker: true,
     usesKind: false,
@@ -105,7 +105,7 @@ export function faultPlanFor(id: ScenarioId, role: Role, kind: FailureKind): Fau
 }
 
 export const FAILURE_KIND_LABEL: Record<FailureKind, string> = {
-  error: "Thrown error (503)",
-  timeout: "Timeout (model never answers)",
-  malformed: "Malformed output (fails schema)",
+  error: "It crashes (503 error)",
+  timeout: "It never replies (timeout)",
+  malformed: "It returns garbage (malformed output)",
 };

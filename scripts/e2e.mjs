@@ -14,9 +14,9 @@ const check = (ok, name) => {
 
 const SCENARIOS = [
   { label: "Happy path", expected: "approved", graph: ["ok · 1 call"] },
-  { label: "Fails once, retry succeeds", expected: "approved", graph: ["ok · 2 calls"] },
+  { label: "One agent fails, then recovers", expected: "approved", graph: ["ok · 2 calls"] },
   { label: "Fails every time, fallback approved", expected: "approved", graph: ["fallback · 4 calls"], shot: true },
-  { label: "Fallback too weak, judge rejects", expected: "rejected", graph: ["stub · 4 calls"] },
+  { label: "Even the backup fails, judge says no", expected: "rejected", graph: ["stub · 4 calls"] },
   { label: "Judge asks for a revision", expected: "approved", graph: ["approve · 20/20"] },
   { label: "Revision still weak, judge rejects", expected: "rejected", graph: ["reject · 15/20"] },
 ];
@@ -27,13 +27,13 @@ const page = await browser.newPage({ viewport: { width: 1400, height: 1000 } });
 page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
 page.on("pageerror", (e) => errors.push(String(e)));
 await page.goto(base);
-await page.getByText("Scripted model (no API key)").waitFor();
+await page.getByText("Demo mode: the teamwork").waitFor();
 const state = page.getByTestId("run-state");
 check((await page.locator("svg[role=img] rect").count()) >= 16, "graph is drawn from the server topology");
 
 for (const scenario of SCENARIOS) {
   await page.getByText(scenario.label, { exact: true }).click();
-  await page.getByRole("button", { name: "Run pipeline" }).click();
+  await page.getByRole("button", { name: "Run the team" }).click();
   await page.waitForFunction(() => document.querySelector("[data-testid=run-state]")?.getAttribute("data-state") === "running");
   // The graph must change while the run is in flight, not only at the end.
   const sawParallel = await page
@@ -57,10 +57,10 @@ for (const scenario of SCENARIOS) {
 }
 
 // Choosing a different worker and failure type goes through the same paths.
-await page.getByText("Fails once, retry succeeds", { exact: true }).click();
-await page.getByLabel("Which worker").selectOption("cost");
-await page.getByLabel("Failure type").selectOption("timeout");
-await page.getByRole("button", { name: "Run pipeline" }).click();
+await page.getByText("One agent fails, then recovers", { exact: true }).click();
+await page.getByLabel("Which agent fails").selectOption("cost");
+await page.getByLabel("How it fails").selectOption("timeout");
+await page.getByRole("button", { name: "Run the team" }).click();
 await page.waitForFunction(() => document.querySelector("[data-testid=run-state]")?.getAttribute("data-state") === "approved", null, { timeout: 30000 });
 check(await page.getByRole("article", { name: "Cost worker" }).getByText("timeout").first().isVisible(), "timeout on the cost worker is recorded on its card");
 await page.close();
@@ -68,9 +68,9 @@ await page.close();
 const phone = await browser.newPage({ viewport: { width: 380, height: 800 } });
 phone.on("console", (m) => m.type() === "error" && errors.push(m.text()));
 await phone.goto(base);
-await phone.getByText("Scripted model (no API key)").waitFor();
-await phone.getByText("Fallback too weak, judge rejects", { exact: true }).click();
-await phone.getByRole("button", { name: "Run pipeline" }).click();
+await phone.getByText("Demo mode: the teamwork").waitFor();
+await phone.getByText("Even the backup fails, judge says no", { exact: true }).click();
+await phone.getByRole("button", { name: "Run the team" }).click();
 await phone.waitForFunction(() => document.querySelector("[data-testid=run-state]")?.getAttribute("data-state") === "rejected", null, { timeout: 30000 });
 const overflow = await phone.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 check(overflow <= 0, `no page overflow at 380px (overflow ${overflow}px)`);

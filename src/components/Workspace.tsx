@@ -14,8 +14,8 @@ export function Workspace() {
   const badge = !info
     ? { dot: "bg-dim", text: infoError ?? "Connecting to the pipeline" }
     : info.mode === "live"
-      ? { dot: "bg-acid", text: `Live model (${info.model}): every agent calls Claude; the graph, retries and judging are LangGraph execution.` }
-      : { dot: "bg-info", text: "Scripted model (no API key): the graph, parallelism, retries and judging are real LangGraph execution; the planner and worker text is pre-authored." };
+      ? { dot: "bg-acid", text: `Live model (${info.model}): every agent calls Claude.` }
+      : { dot: "bg-info", text: "Demo mode: the teamwork, retries and judging are real. The agents' written text was prepared in advance." };
 
   const state = running ? "running" : view.outcome ?? "idle";
 
@@ -45,7 +45,7 @@ export function Workspace() {
 
           <section className="panel p-4" aria-label="Graph">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <h2 className="label">Graph, read from the compiled LangGraph</h2>
+              <h2 className="label">The team at work</h2>
               <span className="font-mono text-xs tabular-nums text-dim" data-testid="run-state" data-state={state}>
                 {state}
                 {hasRun ? ` · ${seconds(now)}` : ""}
@@ -61,11 +61,11 @@ export function Workspace() {
           {view.final && <FinalCard final={view.final} durationMs={view.durationMs} />}
 
           <section className="panel p-4" aria-label="Timing">
-            <h2 className="label mb-3">Timing, one lane per agent</h2>
+            <h2 className="label mb-3">Who was working, and when</h2>
             {hasRun ? (
               <Timing view={view} now={now} />
             ) : (
-              <p className="text-sm text-dim">Run the pipeline to see the three workers overlap in time, with each retry and backoff on its own lane.</p>
+              <p className="text-sm text-dim">Press Run to see the three specialists work at the same time, with every retry and wait shown.</p>
             )}
           </section>
 
@@ -80,7 +80,7 @@ export function Workspace() {
           </div>
 
           <section className="panel p-4" aria-label="Timeline">
-            <h2 className="label mb-3">Timeline</h2>
+            <h2 className="label mb-3">What happened, step by step</h2>
             <Timeline entries={view.timeline} />
           </section>
         </div>

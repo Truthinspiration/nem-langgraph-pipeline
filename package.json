@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "description": "A multi-agent decision-brief pipeline in LangGraph with visible retry, fallback and judged-failure paths.",
-  "author": "Nem",
+  "author": "Jayden Da Silva",
   "license": "MIT",
   "type": "module",
   "engines": {

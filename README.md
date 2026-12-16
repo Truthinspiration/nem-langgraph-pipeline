@@ -1,8 +1,14 @@
-# nem/langgraph-pipeline
+# A Team That Recovers
 
-A multi-agent pipeline built on [LangGraph](https://langchain-ai.github.io/langgraphjs/): one agent plans, three work in parallel, one judges. The UI shows the graph as it executes, what each agent did, and what happens when an agent fails.
+A team of AI agents that checks its own work, and keeps going when one of them fails.
 
-The pipeline writes a decision brief. Give it a question such as "Should a 12-person team move its self-hosted Postgres to a managed service?" and a planner splits it into research, risk and cost tasks, three workers answer them at the same time, and a judge scores the result against a rubric and approves it, sends a worker back, or rejects it.
+**The problem.** AI services fail: they time out, return nonsense or give thin answers. If one step breaks, the whole job should not.
+
+**What this does.** One agent splits a business decision into tasks, three specialists work at the same time, and a judge accepts the result, sends it back once, or rejects it. You can break an agent on purpose and watch the team recover.
+
+**What is real.** The teamwork, retries and judging run for real. In the hosted demo the agents' written text was prepared in advance, so it does not call a live AI model.
+
+In technical terms, this is a multi-agent pipeline built on [LangGraph](https://langchain-ai.github.io/langgraphjs/) with parallel workers, retry with backoff, a fallback path and a judge. The pipeline writes a decision brief. Give it a question such as "Should a 12-person team move its self-hosted Postgres to a managed service?" and a planner splits it into research, risk and cost tasks, three workers answer them at the same time, and a judge scores the result against a rubric and approves it, sends a worker back, or rejects it.
 
 ![The graph after a run where the risk worker failed three times and the fallback path was used](docs/screenshot.png)
 
@@ -44,12 +50,12 @@ Failures are injected at the model boundary: a wrapper around the model makes it
 
 | Scenario | What is injected | What happens |
 |---|---|---|
-| Happy path | Nothing | Three workers in parallel, approved on the first pass |
-| Fails once, retry succeeds | The worker's first call fails | Backoff, attempt 2 succeeds, approved |
-| Fails every time, fallback approved | Every main call fails | Three attempts, then the fallback answer; approved with a caveat |
-| Fallback too weak, judge rejects | Main calls and the fallback call fail | No analysis from that worker; the judge rejects |
-| Judge asks for a revision | A valid but thin first draft | The judge sends that worker back with feedback; the revision passes |
-| Revision still weak, judge rejects | A thin answer every time | One revision is spent, then the judge rejects |
+| Nothing goes wrong | Nothing | Three workers in parallel, approved on the first pass |
+| One agent fails, then recovers | The worker's first call fails | Backoff, attempt 2 succeeds, approved |
+| One agent keeps failing, backup answer used | Every main call fails | Three attempts, then the fallback answer; approved with a caveat |
+| Even the backup fails, judge says no | Main calls and the fallback call fail | No analysis from that worker; the judge rejects |
+| Work is too thin, judge sends it back | A valid but thin first draft | The judge sends that worker back with feedback; the revision passes |
+| Still too thin, judge says no | A thin answer every time | One revision is spent, then the judge rejects |
 
 You choose which worker fails and how: a thrown error, a timeout, or malformed output.
 
@@ -118,4 +124,4 @@ src/components/            the UI
 tests/
 ```
 
-MIT licence. Built by Nem with Claude.
+MIT licence. Built by Jayden Da Silva.

@@ -35,7 +35,7 @@ export function Controls({ mode, running, onRun, onCancel }: Props) {
       }}
     >
       <fieldset>
-        <legend className="label">Brief</legend>
+        <legend className="label">1. Pick a decision</legend>
         <div className="mt-2 space-y-1.5">
           {PRESET_BRIEFS.map((preset) => (
             <label
@@ -69,13 +69,13 @@ export function Controls({ mode, running, onRun, onCancel }: Props) {
         )}
         {!live && (
           <p className="mt-2 text-xs leading-relaxed text-dim">
-            Free text is off because no model key is configured. The scripted model only has written content for these three briefs.
+            Your own question is off in this demo, because the agents&apos; text is only prepared for these three.
           </p>
         )}
       </fieldset>
 
       <fieldset>
-        <legend className="label">Scenario</legend>
+        <legend className="label">2. Choose what goes wrong</legend>
         <div className="mt-2 space-y-1.5">
           {SCENARIOS.map((s) => (
             <label
@@ -92,11 +92,11 @@ export function Controls({ mode, running, onRun, onCancel }: Props) {
         </div>
         <dl className="mt-3 space-y-1.5 text-xs leading-relaxed">
           <div>
-            <dt className="inline text-dim">Injected: </dt>
+            <dt className="inline text-dim">What breaks: </dt>
             <dd className="inline">{scenario.injects}</dd>
           </div>
           <div>
-            <dt className="inline text-dim">Expected: </dt>
+            <dt className="inline text-dim">What should happen: </dt>
             <dd className="inline">{scenario.expect}</dd>
           </div>
         </dl>
@@ -105,7 +105,7 @@ export function Controls({ mode, running, onRun, onCancel }: Props) {
       {scenario.usesWorker && (
         <div className="grid grid-cols-2 gap-3">
           <label className="block">
-            <span className="label">Which worker</span>
+            <span className="label">Which agent fails</span>
             <select className="field mt-1.5 py-2 text-sm" value={role} onChange={(event) => setRole(event.target.value as Role)}>
               {ROLES.map((r) => (
                 <option key={r} value={r}>
@@ -116,7 +116,7 @@ export function Controls({ mode, running, onRun, onCancel }: Props) {
           </label>
           {scenario.usesKind && (
             <label className="block">
-              <span className="label">Failure type</span>
+              <span className="label">How it fails</span>
               <select className="field mt-1.5 py-2 text-sm" value={effectiveKind} onChange={(event) => setKind(event.target.value as FailureKind)}>
                 {FAILURE_KINDS.map((k) => (
                   <option key={k} value={k} disabled={live && k === "timeout"}>
@@ -131,7 +131,7 @@ export function Controls({ mode, running, onRun, onCancel }: Props) {
 
       <div className="flex gap-2">
         <button type="submit" className="btn btn-primary flex-1" disabled={!canRun || running}>
-          {running ? "Running" : "Run pipeline"}
+          {running ? "Running" : "Run the team"}
         </button>
         {running && (
           <button type="button" className="btn" onClick={onCancel}>

@@ -4,9 +4,9 @@ import { GeistSans } from "geist/font/sans";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "nem/langgraph-pipeline: plan, work in parallel, judge",
+  title: "A team of AI agents that checks its own work",
   description:
-    "A multi-agent pipeline in LangGraph with visible retry, fallback and judged-failure paths.",
+    "One agent plans, three work at once, one judges. Break one on purpose and watch the team recover. Built with LangGraph.",
 };
 
 export const viewport: Viewport = { themeColor: "#0c0c0b", width: "device-width", initialScale: 1 };

@@ -17,23 +17,28 @@ function graphSnippet(): string {
 const STEPS = [
   {
     name: "Plan",
-    text: "The planner turns the brief into three tasks, one per specialist. Its output is validated against a schema before anything else runs.",
+    text: "The first agent splits your question into three jobs: research, risk and cost.",
+    tech: "The planner turns the brief into three tasks, one per specialist. Its output is validated against a schema before anything else runs.",
   },
   {
-    name: "Fan out",
-    text: "A conditional edge returns one Send per task. LangGraph runs the three worker subgraphs in the same superstep, and reducers merge their results into shared state.",
+    name: "Work at the same time",
+    text: "Three specialists start together, so the job takes as long as the slowest one, not all three added up.",
+    tech: "A conditional edge returns one Send per task. LangGraph runs the three worker subgraphs in the same superstep, and reducers merge their results into shared state.",
   },
   {
-    name: "Retry, then fall back",
-    text: "Inside each worker, a failed, timed-out or malformed model call routes to a backoff node and back, up to three attempts. After that a fallback node asks for a shorter answer and marks it degraded.",
+    name: "Recover from failure",
+    text: "If a specialist fails, it waits and tries again, up to three times. After that it gives a shorter answer, clearly marked.",
+    tech: "Inside each worker, a failed, timed-out or malformed model call routes to a backoff node and back, up to three attempts. After that a fallback node asks for a shorter answer and marks it degraded.",
   },
   {
-    name: "Judge",
-    text: "The judge scores coverage, evidence, consistency and actionability. Pipeline code, not the model, turns the scores into a verdict: approve, send named workers back once, or reject.",
+    name: "Check the work",
+    text: "A judge scores the result out of 20. Fixed rules turn the score into a decision, so the AI cannot wave its own work through.",
+    tech: "The judge scores coverage, evidence, consistency and actionability. Pipeline code, not the model, turns the scores into a verdict: approve, send named workers back once, or reject.",
   },
   {
-    name: "Finish or reject",
-    text: "Approval assembles the brief with any caveats. Rejection is its own node and ends the run with reasons and next steps. It is an outcome, not a crash.",
+    name: "Deliver, or say no",
+    text: "Good work becomes a brief with any warnings listed. Weak work is refused, with reasons and next steps.",
+    tech: "Approval assembles the brief with any caveats. Rejection is its own node and ends the run with reasons and next steps. It is an outcome, not a crash.",
   },
 ];
 
@@ -50,12 +55,16 @@ export function HowItWorks() {
               <span className="text-acid">{String(i + 1).padStart(2, "0")}</span> {step.name}
             </p>
             <p className="mt-2 text-[13px] leading-relaxed text-bone/80">{step.text}</p>
+            <details className="mt-2.5 text-xs text-dim">
+              <summary className="cursor-pointer hover:text-bone">Technical detail</summary>
+              <p className="mt-1.5 leading-relaxed">{step.tech}</p>
+            </details>
           </li>
         ))}
       </ol>
       <div className="grid gap-5 lg:grid-cols-[1.2fr_1fr]">
         <div className="panel min-w-0 p-4">
-          <h3 className="label">The graph definition, from src/pipeline/graph.ts</h3>
+          <h3 className="label">For engineers: the real code that connects the agents (src/pipeline/graph.ts)</h3>
           <pre className="mt-3 overflow-x-auto font-mono text-xs leading-relaxed text-bone/85">
             <code>{graphSnippet()}</code>
           </pre>
@@ -64,18 +73,21 @@ export function HowItWorks() {
           <h3 className="label">What is real and what is scripted</h3>
           <ul className="mt-3 space-y-2.5 text-sm leading-relaxed text-bone/80">
             <li>
-              The graph is a real <code className="font-mono text-xs">StateGraph</code>. The picture above is drawn from its own node and edge lists, and every event on
-              screen is written by a node as it runs.
+              <span className="text-bone">Real:</span> the order of work, the three agents running together, every retry, and the judge&apos;s decision. The picture
+              above is drawn from the running system, a LangGraph <code className="font-mono text-xs">StateGraph</code>.
             </li>
             <li>
-              Failures are injected at the model boundary: the model throws, hangs or returns the wrong shape. The pipeline cannot tell an injected failure from
-              a real one, so the retry and fallback code that runs is the production path.
+              <span className="text-bone">Real:</span> how it handles failure. The failures are triggered on purpose, but the code that recovers cannot tell them
+              from genuine ones.
             </li>
             <li>
-              Without an API key, planner and worker text is pre-authored for three briefs. The judge is not scripted: it scores whatever work is in state, so a
-              thin or missing section changes the verdict.
+              <span className="text-bone">Prepared in advance:</span> the text the planner and specialists write for these three questions. The judge is a set of
+              rules that scores whatever it is given, so thin work really does change the result.
             </li>
-            <li>With an API key, all four roles call Claude with structured outputs and the same validation, limits and verdict rules apply.</li>
+            <li>
+              <span className="text-bone">With an API key:</span> all four roles call Claude instead, under the same checks and limits. That path has only been
+              tested with a stand-in for the model.
+            </li>
           </ul>
         </div>
       </div>
